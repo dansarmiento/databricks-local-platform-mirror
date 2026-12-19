@@ -612,11 +612,21 @@ def test_ci_workflow_schema_and_required_gates() -> None:
 
     expected_offline_runs = [
         "uv sync --locked --group dev",
-        'uv run pytest -v -m "not live"',
         "uv run python -m src.cli.doctor --mode offline --json --strict",
+        'uv run pytest -v -m "not live"',
     ]
     for command in expected_offline_runs:
         assert command in offline_runs, f"Missing offline-tests step: {command!r}"
+
+    sync_idx = offline_runs.index("uv sync --locked --group dev")
+    doctor_idx = offline_runs.index(
+        "uv run python -m src.cli.doctor --mode offline --json --strict"
+    )
+    pytest_idx = offline_runs.index('uv run pytest -v -m "not live"')
+    assert sync_idx < doctor_idx < pytest_idx, (
+        "Pre-flight offline doctor check must run after dependency sync and before pytest "
+        "to avoid post-pytest Py4J JVM shutdown races."
+    )
 
 
 def test_forbidden_ports_not_referenced_in_dabs_or_ci() -> None:

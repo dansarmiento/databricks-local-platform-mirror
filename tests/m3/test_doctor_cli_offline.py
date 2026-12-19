@@ -1369,6 +1369,90 @@ async def test_runner_live_mocked_and_receipt_gateway_gating() -> None:
     assert "unity_gateway" in {p.service_name for p in receipt_with_gw.probes}
 
 
+async def test_runner_captures_single_process_snapshot_per_invocation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """run_doctor() captures the process list once via a memoized snapshot callable."""
+    # Case 1: Explicitly injected stateful inspector flips from Spark-active on call 1
+    # to clean on call 2+. Even if audit_memory_recipes reads the snapshot callable
+    # multiple times, the underlying inspector must run once and stay consistent.
+    injected_calls = 0
+
+    def _flipping_injected_inspector() -> tuple[str, ...]:
+        nonlocal injected_calls
+        injected_calls += 1
+        if injected_calls == 1:
+            return ("java -cp spark org.apache.spark.deploy.SparkSubmit",)
+        return ()
+
+    observed_snapshots: list[tuple[str, ...]] = []
+    real_audit_memory_recipes = audit_memory_recipes
+
+    def _spying_audit_memory_recipes(**kwargs: Any) -> Any:
+        inspector = kwargs["process_inspector"]
+        assert inspector is not None
+        first_read = tuple(inspector())
+        second_read = tuple(inspector())
+        assert first_read == second_read
+        observed_snapshots.append(first_read)
+        return real_audit_memory_recipes(**kwargs)
+
+    monkeypatch.setattr("src.probes.runner.audit_memory_recipes", _spying_audit_memory_recipes)
+
+    spark_report = await run_doctor(
+        mode=DoctorMode.OFFLINE,
+        env_file=None,
+        workstation_registry_path=None,
+        java_version_resolver=lambda: ("/jdk17", 'openjdk version "17.0.14"'),
+        pyspark_version_resolver=lambda: ("3.5.5", "3.3.0"),
+        port_checker=lambda _h, _p: True,
+        process_inspector=_flipping_injected_inspector,
+    )
+    assert injected_calls == 1
+    assert observed_snapshots == [("java -cp spark org.apache.spark.deploy.SparkSubmit",)]
+    assert spark_report.memory_audit.spark_process_detected is True
+    assert all(r.spark_currently_active is True for r in spark_report.memory_audit.recipes)
+    assert spark_report.memory_audit.passed is False
+    assert spark_report.passed is False
+    assert spark_report.strict_passed is False
+    spark_probe = next(p for p in spark_report.probes if p.service_name == "openjdk_17_spark")
+    assert spark_probe.status == ServiceStatus.HEALTHY
+
+    # Case 2: Monkeypatched runtime_probes.default_process_inspector (process_inspector=None)
+    # flips from clean on call 1 to Spark-active on call 2+; must still be honored and called once.
+    default_calls = 0
+
+    def _flipping_default_inspector() -> tuple[str, ...]:
+        nonlocal default_calls
+        default_calls += 1
+        if default_calls == 1:
+            return ()
+        return ("java -cp spark org.apache.spark.deploy.SparkSubmit",)
+
+    monkeypatch.setattr(
+        "src.probes.runtime_probes.default_process_inspector",
+        _flipping_default_inspector,
+    )
+
+    clean_report = await run_doctor(
+        mode=DoctorMode.OFFLINE,
+        env_file=None,
+        workstation_registry_path=None,
+        java_version_resolver=lambda: ("/jdk17", 'openjdk version "17.0.14"'),
+        pyspark_version_resolver=lambda: ("3.5.5", "3.3.0"),
+        port_checker=lambda _h, _p: True,
+    )
+    assert default_calls == 1
+    assert observed_snapshots[-1] == ()
+    assert clean_report.memory_audit.spark_process_detected is False
+    assert all(r.spark_currently_active is False for r in clean_report.memory_audit.recipes)
+    assert clean_report.memory_audit.passed is True
+    assert clean_report.passed is True
+    assert clean_report.strict_passed is True
+    clean_spark_probe = next(p for p in clean_report.probes if p.service_name == "openjdk_17_spark")
+    assert clean_spark_probe.status == ServiceStatus.HEALTHY
+
+
 # ---------------------------------------------------------------------------
 # Click CliRunner tests
 # ---------------------------------------------------------------------------

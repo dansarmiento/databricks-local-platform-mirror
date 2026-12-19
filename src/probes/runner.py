@@ -18,6 +18,7 @@ from src.contracts.health import ServiceHealthProbe
 from src.contracts.platform import PlatformConfig
 from src.contracts.protocols import HealthProbeProtocol
 from src.contracts.receipt import OPTIONAL_PROBE_SERVICES, ParitySmokeReceipt
+from src.probes import runtime_probes as _runtime_probes
 from src.probes.mcp_probe import LightweightMcpStreamableHttpProbe
 from src.probes.models import DoctorMode, DoctorReport
 from src.probes.quota_ledger import audit_quota_file
@@ -35,6 +36,38 @@ from src.probes.service_probes import (
     RapidMlxProbe,
     UnityGatewayProbe,
 )
+
+
+def _make_snapshot_process_inspector(
+    process_inspector: Callable[[], Sequence[str]] | None,
+) -> Callable[[], Sequence[str]]:
+    """Capture at most one process-list snapshot per ``run_doctor`` invocation.
+
+    Resolves ``src.probes.runtime_probes.default_process_inspector`` dynamically when
+    ``process_inspector`` is ``None`` so monkeypatches in tests remain effective.
+    """
+    active_inspector: Callable[[], Sequence[str]] = (
+        process_inspector
+        if process_inspector is not None
+        else _runtime_probes.default_process_inspector
+    )
+    captured = False
+    snapshot: tuple[str, ...] = ()
+    captured_exc: Exception | None = None
+
+    def _snapshot() -> Sequence[str]:
+        nonlocal captured, snapshot, captured_exc
+        if not captured:
+            captured = True
+            try:
+                snapshot = tuple(active_inspector())
+            except Exception as exc:
+                captured_exc = exc
+        if captured_exc is not None:
+            raise captured_exc
+        return snapshot
+
+    return _snapshot
 
 
 async def run_doctor(
@@ -81,16 +114,20 @@ async def run_doctor(
             "violation(s)."
         )
 
+    snapshot_process_inspector = _make_snapshot_process_inspector(process_inspector)
+
     memory_audit = audit_memory_recipes(
         routes_yaml_path=routes_yaml_path,
         ram_ceiling_gb=cfg.ram_ceiling_gb,
         recipe_filter=recipe_name,
-        process_inspector=process_inspector,
+        process_inspector=snapshot_process_inspector,
         workstation_registry_path=workstation_registry_path,
     )
     if not memory_audit.passed:
         errors.append("Memory recipe audit failed.")
 
+    # OpenJdk17SparkProbe inspects OpenJDK 17 / PySpark / Delta metadata only (no OS
+    # process scan or SparkSession launch), so it never re-polls process_inspector.
     runtime_probes: list[HealthProbeProtocol] = [
         OpenJdk17SparkProbe(
             config=cfg,
