@@ -6,23 +6,34 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+.import_linter_cache/
 dist/
 build/
 
 # Secrets & local environment files
+.databricks/
 .env
 .env.local
 .env.databricks
+.env.*
+!.env.local.example
+!.env.databricks.example
 *.pem
 *.key
+*.p12
+*.pfx
 
-# Local lakehouse, Spark, and scratch artifacts
+# Local lakehouse, Spark, MLflow, and scratch artifacts
 lakehouse/
 spark-warehouse/
 metastore_db/
 derby.log
 data/
 .cache/
+*.db
+*.sqlite*
+mlruns/
+mlartifacts/
 
 # macOS
 .DS_Store

@@ -3,7 +3,12 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-RUN pip install --no-cache-dir "mlflow>=3,<4" "psycopg[binary]>=3.2" \
-    && mkdir -p /mlflow/artifacts
+RUN groupadd --system mlflow \
+    && useradd --system --gid mlflow --home-dir /mlflow --shell /usr/sbin/nologin mlflow \
+    && pip install --no-cache-dir "mlflow==3.18.2" "psycopg[binary]==3.3.10" \
+    && mkdir -p /mlflow/artifacts \
+    && chown -R mlflow:mlflow /mlflow
+
+USER mlflow
 
 EXPOSE 5000

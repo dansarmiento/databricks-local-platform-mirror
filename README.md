@@ -1,5 +1,10 @@
 # Databricks Local Platform Mirror (`v1.0.0`)
 
+[![CI](https://github.com/dansarmiento/databricks-local-platform-mirror/actions/workflows/ci.yml/badge.svg)](https://github.com/dansarmiento/databricks-local-platform-mirror/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](pyproject.toml)
+[![Cloud Spend](https://img.shields.io/badge/cloud_spend-%240.00-brightgreen.svg)](docs/architecture/FREE_EDITION_QUOTA_LEDGER.md)
+
 A loopback-only (`127.0.0.1`) local mirror of the Databricks AI & Lakehouse platform engineered for **`$0.00` cloud spend** development, deterministic offline CI verification, and zero-rewrite promotion from **Databricks Free Edition (`dev_free_edition`)** to **Databricks Enterprise (`prod_enterprise` with HIPAA BAA + ESC)**.
 
 ## Platform Architecture
@@ -147,7 +152,35 @@ This repository enforces a hard **`$0.00` cloud spend ceiling** (`spend_ceiling_
 | **`dev_free_edition`** *(default)* | `development` | `SERVERLESS_ONLY` (`environment_version: "4"`, `STANDARD`), `PAUSED` schedule, `max_concurrent_runs: 1`, `timeout_seconds: 900`, `$0.00` spend cap, 100% synthetic datasets | Free Edition sandbox with zero classic clusters, zero `dbfs:/` root paths, and zero paid serving endpoints |
 | **`prod_enterprise`** | `production` | Unity Catalog managed schemas, Unity Gateway model & External MCP routing (`/mcp`), Managed Lakebase PostgreSQL 17, scalable Serverless workloads | **`HIPAA BAA` + `ESC`** (`security_profile: "hipaa_baa_esc"`): OAuth M2M auth, CMEK/PrivateLink readiness, audited inference tables, and PHI redaction |
 
+## Visual Showcase
+
+### Platform Doctor CLI (Offline Strict Audit)
+
+![Platform Doctor CLI offline strict audit](docs/assets/doctor_cli_offline.svg)
+
+Deterministic offline validation (`uv run python -m src.cli.doctor --mode offline --strict`) verifying OpenJDK 17 + PySpark 3.5 + Delta Lake, reserved loopback ports (`:8110`, `:8120`), the Free Edition `$0.00` quota ledger, and the `44.0 GiB` unified memory recipe matrix.
+
+### Local Unity Gateway OpenAPI Control Plane (`127.0.0.1:4000`)
+
+![Local Unity Gateway Swagger OpenAPI UI](docs/assets/unity_gateway_swagger.png)
+
+FastAPI OpenAI-compatible inference gateway (`/healthz`, `/v1/models`, `/v1/chat/completions`) enforcing logical route aliasing, fail-closed input guardrails, atomic QPM/TPM rate limiting, and Zerobus-compatible ACID Delta inference logging.
+
+### MLflow 3 Tracking & Registry Mirror (`127.0.0.1:5050`)
+
+![MLflow 3 Tracking and Registry UI](docs/assets/mlflow3_ui.png)
+
+PostgreSQL 17-backed MLflow 3 server with GenAI evaluation, Prompt Registry alias workflows, and HTTP artifact proxying (`--serve-artifacts`) bound strictly to loopback.
+
+### Arize Phoenix OTLP/HTTP Tracing Dashboard (`127.0.0.1:6007`)
+
+![Arize Phoenix OTLP/HTTP Traces Dashboard](docs/assets/phoenix_otel_ui.png)
+
+Local OpenTelemetry OTLP/HTTP trace collector (`/v1/traces` only; gRPC `:4317` unpublished) capturing trace volume, latency percentiles, and span-level diagnostics for agent runs.
+
 ## Architecture & Governance Documentation
 
 - **[Local-to-Cloud Parity Matrix](docs/architecture/LOCAL_TO_CLOUD_PARITY.md)** — Component-by-component mapping across Local Mirror, `dev_free_edition`, and `prod_enterprise` (HIPAA BAA + ESC) for Unity Gateway, Lakebase PostgreSQL 17, MLflow 3, OTLP/HTTP tracing, Streamable HTTP MCP, Hybrid Search, and Serverless PySpark 3.5 + Delta ANSI SQL.
 - **[Free Edition Quota Ledger](docs/architecture/FREE_EDITION_QUOTA_LEDGER.md)** — Authoritative quota table mirroring `config/free_edition_quotas.yaml`, Projects 0–3 portfolio allocations, forbidden paid resource guards, and the `dev_free_edition` to `prod_enterprise` (HIPAA BAA + ESC) escalation checklist.
+- **[Security Policy](SECURITY.md)** — Loopback-only threat model, credential and secret hygiene guardrails, and vulnerability reporting guidance.
+- **[License](LICENSE)** — Released under the Apache License, Version 2.0.

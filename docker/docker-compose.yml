@@ -2,7 +2,7 @@ name: databricks-local-platform-mirror
 
 services:
   dbx-lakebase-mirror:
-    image: postgres:17-alpine
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
     container_name: dbx-lakebase-mirror
     restart: unless-stopped
     ports:
@@ -37,6 +37,7 @@ services:
       - "127.0.0.1:5050:5000"
     environment:
       MLFLOW_SERVER_ALLOWED_HOSTS: "127.0.0.1:5050,localhost:5050,dbx-mlflow3-mirror:5000"
+      MLFLOW_BACKEND_STORE_URI: postgresql://${LAKEBASE_POSTGRES_USER:-lakebase_admin}:${LAKEBASE_POSTGRES_PASSWORD:?Set LAKEBASE_POSTGRES_PASSWORD via runtime env or .env.local}@dbx-lakebase-mirror:5432/mlflow_db
     command:
       - mlflow
       - server
@@ -44,8 +45,6 @@ services:
       - "0.0.0.0"
       - --port
       - "5000"
-      - --backend-store-uri
-      - postgresql://${LAKEBASE_POSTGRES_USER:-lakebase_admin}:${LAKEBASE_POSTGRES_PASSWORD:?Set LAKEBASE_POSTGRES_PASSWORD via runtime env or .env.local}@dbx-lakebase-mirror:5432/mlflow_db
       - --serve-artifacts
       - --artifacts-destination
       - /mlflow/artifacts
@@ -61,7 +60,8 @@ services:
       start_period: 15s
 
   dbx-phoenix-otel:
-    image: arizephoenix/phoenix:latest
+    # Arize Phoenix v23.2.0 (pinned by immutable digest)
+    image: arizephoenix/phoenix@sha256:1da28a01ffc354d504210ba015c8feed2830691ba3b7d7142c55fd803e13aa21
     container_name: dbx-phoenix-otel
     restart: unless-stopped
     ports:

@@ -557,6 +557,8 @@ async def test_http_service_probes_healthy_degraded_and_unreachable() -> None:
     mlx_res = await RapidMlxProbe(cfg, transport=ok_transport).probe()
     assert mlx_res.service_name == "rapid_mlx"
     assert mlx_res.status == ServiceStatus.HEALTHY
+    assert mlx_res.version_info == "models=1"
+    assert "local-open-weight-model" not in mlx_res.version_info
 
     # Degraded HTTP statuses & degraded Unity Gateway payload
     degraded_transport = _make_mock_live_transport(
@@ -650,6 +652,38 @@ async def test_unity_gateway_probe_strict_healthz_schema_validation() -> None:
     assert res_bad_sink.status == ServiceStatus.DEGRADED
     assert res_bad_sink.remediation_hint is not None
     assert "delta_sink_healthy" in res_bad_sink.remediation_hint
+
+
+async def test_rapid_mlx_probe_masks_raw_model_ids() -> None:
+    """LOW-05: RapidMlxProbe exposes only model count and never echoes raw upstream model IDs."""
+    cfg = PlatformConfig()
+    raw_ids = (
+        "org-private/internal-model-4bit",
+        "/opt/local-weights/custom-checkpoint",
+        "mlx-community/Qwen3.5-9B-4bit",
+    )
+    multi_transport = httpx.MockTransport(
+        lambda _req: httpx.Response(
+            200,
+            json={"object": "list", "data": [{"id": model_id} for model_id in raw_ids]},
+        )
+    )
+    res = await RapidMlxProbe(cfg, transport=multi_transport).probe()
+    assert res.service_name == "rapid_mlx"
+    assert res.status == ServiceStatus.HEALTHY
+    assert res.version_info is not None
+    assert res.version_info == f"models={len(raw_ids)}"
+    serialized = res.model_dump_json()
+    for raw_id in raw_ids:
+        assert raw_id not in res.version_info
+        assert raw_id not in serialized
+
+    empty_transport = httpx.MockTransport(
+        lambda _req: httpx.Response(200, json={"object": "list", "data": []})
+    )
+    res_empty = await RapidMlxProbe(cfg, transport=empty_transport).probe()
+    assert res_empty.status == ServiceStatus.HEALTHY
+    assert res_empty.version_info == "models=0"
 
 
 # ---------------------------------------------------------------------------

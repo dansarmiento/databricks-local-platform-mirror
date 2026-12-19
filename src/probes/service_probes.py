@@ -717,15 +717,7 @@ class RapidMlxProbe:
             )
 
         data_list = payload["data"]
-        model_ids = [
-            str(entry.get("id"))
-            for entry in data_list
-            if isinstance(entry, dict) and entry.get("id")
-        ]
-        summary = ", ".join(model_ids[:3])
-        version_info = (
-            f"models={len(data_list)} ({summary})" if summary else f"models={len(data_list)}"
-        )
+        version_info = f"models={len(data_list)}"
         return ServiceHealthProbe(
             service_name=self.service_name,
             endpoint=self.endpoint,
