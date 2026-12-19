@@ -1,0 +1,22 @@
+[importlinter]
+root_package = src
+
+[importlinter:contract:layered_architecture]
+name = Four-layer mirror architecture (L3 -> L2 -> L1 -> L0)
+type = layers
+containers =
+    src
+layers =
+    cli | harnesses
+    gateway | probes
+    storage | config
+    contracts
+exhaustive = true
+
+[importlinter:contract:probes_no_gateway]
+name = Probes must not import gateway
+type = forbidden
+source_modules =
+    src.probes
+forbidden_modules =
+    src.gateway

@@ -1,0 +1,44 @@
+{
+  "shell-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --no-project python ./hooks/shell_guard.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "leakage-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --no-project python ./hooks/leakage_guard.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "contract-immutability-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --no-project python ./hooks/contract_immutability_guard.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

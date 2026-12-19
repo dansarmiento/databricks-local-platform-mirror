@@ -1,0 +1,28 @@
+# Python & uv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
+
+# Secrets & local environment files
+.env
+.env.local
+.env.databricks
+*.pem
+*.key
+
+# Local lakehouse, Spark, and scratch artifacts
+lakehouse/
+spark-warehouse/
+metastore_db/
+derby.log
+data/
+.cache/
+
+# macOS
+.DS_Store

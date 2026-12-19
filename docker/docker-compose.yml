@@ -1,0 +1,91 @@
+name: databricks-local-platform-mirror
+
+services:
+  dbx-lakebase-mirror:
+    image: postgres:17-alpine
+    container_name: dbx-lakebase-mirror
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5434:5432"
+    environment:
+      POSTGRES_USER: ${LAKEBASE_POSTGRES_USER:-lakebase_admin}
+      POSTGRES_PASSWORD: ${LAKEBASE_POSTGRES_PASSWORD:?Set LAKEBASE_POSTGRES_PASSWORD via runtime env or .env.local}
+      POSTGRES_DB: postgres
+    volumes:
+      - lakebase_pgdata:/var/lib/postgresql/data
+      - ./initdb.d:/docker-entrypoint-initdb.d:ro
+    networks:
+      - dbx_mirror_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+  dbx-mlflow3-mirror:
+    build:
+      context: .
+      dockerfile: Dockerfile.mlflow
+    image: dbx-mlflow3-mirror:local
+    container_name: dbx-mlflow3-mirror
+    restart: unless-stopped
+    depends_on:
+      dbx-lakebase-mirror:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5050:5000"
+    environment:
+      MLFLOW_SERVER_ALLOWED_HOSTS: "127.0.0.1:5050,localhost:5050,dbx-mlflow3-mirror:5000"
+    command:
+      - mlflow
+      - server
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "5000"
+      - --backend-store-uri
+      - postgresql://${LAKEBASE_POSTGRES_USER:-lakebase_admin}:${LAKEBASE_POSTGRES_PASSWORD:?Set LAKEBASE_POSTGRES_PASSWORD via runtime env or .env.local}@dbx-lakebase-mirror:5432/mlflow_db
+      - --serve-artifacts
+      - --artifacts-destination
+      - /mlflow/artifacts
+    volumes:
+      - mlflow_artifacts:/mlflow/artifacts
+    networks:
+      - dbx_mirror_net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  dbx-phoenix-otel:
+    image: arizephoenix/phoenix:latest
+    container_name: dbx-phoenix-otel
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6007:6006"
+    environment:
+      PHOENIX_ENABLE_AUTH: "false"
+      PHOENIX_ALLOW_EXTERNAL_RESOURCES: "false"
+      PHOENIX_WORKING_DIR: /phoenix-data
+    volumes:
+      - phoenix_data:/phoenix-data
+    networks:
+      - dbx_mirror_net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:6006/healthz', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+networks:
+  dbx_mirror_net:
+    driver: bridge
+
+volumes:
+  lakebase_pgdata:
+  mlflow_artifacts:
+  phoenix_data:
