@@ -1,0 +1,94 @@
+name: CI
+
+"on":
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-gates:
+    name: Static Gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Verify uv lockfile integrity
+        run: uv lock --check
+
+      - name: Sync locked dev dependencies
+        run: uv sync --locked --group dev
+
+      - name: Run ruff lint check
+        run: uv run ruff check src tests .agents/hooks
+
+      - name: Run ruff format check
+        run: uv run ruff format --check src tests .agents/hooks
+
+      - name: Run basedpyright on src and tests
+        run: uv run basedpyright
+
+      - name: Run basedpyright on agent hooks
+        run: uv run basedpyright .agents/hooks
+
+      - name: Verify layer import fences
+        run: uv run lint-imports
+
+      - name: Run M3 release hygiene and schema tests
+        run: uv run pytest -v tests/m3/test_release_hygiene.py tests/m3/test_dabs_and_ci_schema.py
+
+  offline-tests:
+    name: Offline Test Suite
+    needs: static-gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Set up OpenJDK 17 for PySpark and Delta Lake
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cache Spark Ivy dependencies
+        uses: actions/cache@v4
+        with:
+          path: .cache/ivy
+          key: ${{ runner.os }}-ivy-${{ hashFiles('uv.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-ivy-
+
+      - name: Sync locked dev dependencies
+        run: uv sync --locked --group dev
+
+      - name: Run offline pytest suite
+        run: uv run pytest -v -m "not live"
+
+      - name: Run offline platform doctor strict check
+        run: uv run python -m src.cli.doctor --mode offline --json --strict

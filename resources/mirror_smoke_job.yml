@@ -1,0 +1,42 @@
+# Serverless-only Lakeflow Job resource for databricks-local-platform-mirror.
+# Pinned environment_version "4" dependencies match frozen uv.lock.
+resources:
+  jobs:
+    mirror_smoke_job:
+      name: "[${bundle.target}] databricks-local-platform-mirror-smoke"
+      description: "Serverless-only offline doctor and quota parity verification job."
+      max_concurrent_runs: 1
+      timeout_seconds: 900
+      performance_target: STANDARD
+      schedule:
+        quartz_cron_expression: "0 0 6 * * ?"
+        timezone_id: "UTC"
+        pause_status: ${var.job_pause_status}
+      tags:
+        bundle: ${bundle.name}
+        target: ${bundle.target}
+        compute_mode: ${var.compute_mode}
+        security_profile: ${var.security_profile}
+      environments:
+        - environment_key: serverless_py312_v4
+          spec:
+            environment_version: "4"
+            dependencies:
+              - pydantic==2.14.4
+              - pydantic-settings==2.16.4
+              - click==8.5.1
+              - rich==15.0.0
+              - pyyaml==6.0.5
+              - httpx==0.29.0
+              - psycopg[binary]==3.3.10
+      tasks:
+        - task_key: offline_doctor_smoke
+          description: "Execute offline platform mirror doctor check in JSON format."
+          environment_key: serverless_py312_v4
+          spark_python_task:
+            python_file: ${workspace.file_path}/src/cli/doctor.py
+            parameters:
+              - "--mode"
+              - "offline"
+              - "--format"
+              - "json"

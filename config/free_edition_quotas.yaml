@@ -1,0 +1,96 @@
+schema_version: "1.0.0"
+edition: "databricks_free_edition"
+spend_ceiling_usd: 0.0
+
+compute:
+  compute_mode: "SERVERLESS_ONLY"
+  classic_clusters_allowed: false
+  init_scripts_allowed: false
+  serverless_environment_version: "4"
+  default_performance_target: "STANDARD"
+
+portfolio_caps:
+  max_databricks_apps: 3
+  max_ai_search_endpoints: 1
+  max_lakebase_projects: 1
+  max_active_lakeflow_pipelines_per_type: 1
+
+portfolio_declarations:
+  - project_id: "project_0"
+    logical_name: "local-platform-mirror-foundation"
+    databricks_apps: 0
+    ai_search_endpoints: 0
+    lakebase_projects: 1
+    active_lakeflow_pipelines: 0
+    notes: "Shared Lakebase Postgres 17 project hosting all four logical mirror databases."
+  - project_id: "project_1"
+    logical_name: "clinical-workflow-agent-app"
+    databricks_apps: 1
+    ai_search_endpoints: 1
+    lakebase_projects: 0
+    active_lakeflow_pipelines: 0
+    notes: "Primary Databricks App and sole AI Search / Vector Search endpoint allocation."
+  - project_id: "project_2"
+    logical_name: "lakehouse-ansi-etl-app"
+    databricks_apps: 1
+    ai_search_endpoints: 0
+    lakebase_projects: 0
+    active_lakeflow_pipelines: 1
+    notes: "Databricks App paired with the sole active Lakeflow declarative pipeline."
+  - project_id: "project_3"
+    logical_name: "observability-eval-workbench-app"
+    databricks_apps: 1
+    ai_search_endpoints: 0
+    lakebase_projects: 0
+    active_lakeflow_pipelines: 0
+    notes: "Third and final Databricks App slot for evaluation and governance review."
+
+jobs:
+  max_concurrent_runs: 1
+  pause_status: "PAUSED"
+  max_job_timeout_seconds: 900
+  allowed_task_types:
+    - "spark_python_task"
+    - "notebook_task"
+    - "python_wheel_task"
+    - "sql_task"
+
+storage:
+  default_catalog: "workspace"
+  managed_table_format: "DELTA"
+  ansi_sql_enabled: true
+  dbfs_root_allowed: false
+  volumes_allowed: true
+
+lakebase:
+  postgres_major_version: 17
+  max_projects: 1
+  local_loopback_port: 5434
+  managed_databases:
+    - "mlflow_db"
+    - "lakebase_sessions"
+    - "prior_auth"
+    - "lakehouse_apps"
+
+mlflow:
+  major_version: 3
+  tracking_uri_cloud: "databricks"
+  tracking_uri_local: "http://127.0.0.1:5050"
+  prompt_registry_enabled: true
+  otel_http_tracing_enabled: true
+  otel_grpc_port_4317_allowed: false
+
+model_serving:
+  provisioned_gpu_endpoints_allowed: false
+  max_provisioned_gpu_endpoints: 0
+  pay_per_token_allowed: true
+  custom_gpu_serving_allowed: false
+  local_gateway_port: 4000
+
+forbidden_paid_resources:
+  - "new_cluster"
+  - "job_cluster_key"
+  - "existing_cluster_id"
+  - "init_scripts"
+  - "provisioned_throughput"
+  - "gpu_serving_endpoint"

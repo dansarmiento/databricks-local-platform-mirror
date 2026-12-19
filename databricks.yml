@@ -1,0 +1,97 @@
+# Databricks Asset Bundle (DABs) for databricks-local-platform-mirror
+# Dual-target parity: Serverless-only Free Edition ($0.00) -> Enterprise HIPAA BAA + ESC.
+bundle:
+  name: databricks-local-platform-mirror
+
+include:
+  - resources/*.yml
+
+variables:
+  edition:
+    description: Target Databricks edition identifier.
+    default: databricks_free_edition
+  compute_mode:
+    description: Enforced compute mode (Serverless-only with zero classic clusters).
+    default: SERVERLESS_ONLY
+  serverless_environment_version:
+    description: Databricks Serverless Python environment version.
+    default: "4"
+  performance_target:
+    description: Lakeflow Jobs serverless performance target.
+    default: STANDARD
+  job_pause_status:
+    description: Schedule pause status for Lakeflow Jobs (PAUSED by default for $0.00 safety).
+    default: PAUSED
+  max_concurrent_runs:
+    description: Maximum concurrent runs permitted per Lakeflow Job.
+    default: 1
+  spend_ceiling_usd:
+    description: Hard cloud spend ceiling in USD for Free Edition validation.
+    default: 0.0
+  catalog_name:
+    description: Unity Catalog catalog for managed Delta tables and governance assets.
+    default: workspace
+  schema_name:
+    description: Unity Catalog managed schema for platform telemetry and inference logs.
+    default: mirror_free_edition_synthetic
+  unity_catalog_managed_schemas:
+    description: Comma-delimited Unity Catalog managed schemas for lakehouse parity.
+    default: mirror_free_edition_synthetic
+  gateway_model_endpoint_name:
+    description: Unity Gateway / Mosaic AI Gateway serving endpoint alias.
+    default: local-unity-gateway-synthetic
+  external_mcp_connection_name:
+    description: Unity Catalog External Connection name for Streamable HTTP MCP routing.
+    default: local-mcp-streamable-http-synthetic
+  lakebase_project_name:
+    description: Lakebase Managed PostgreSQL 17 project reference.
+    default: dbx-lakebase-mirror-free
+  lakebase_postgres_major_version:
+    description: Lakebase PostgreSQL major engine version.
+    default: 17
+  security_profile:
+    description: Compliance and governance profile for the deployment target.
+    default: free_edition_synthetic
+
+targets:
+  dev_free_edition:
+    default: true
+    mode: development
+    workspace:
+      root_path: /Workspace/Bundles/${bundle.name}/${bundle.target}
+    variables:
+      edition: databricks_free_edition
+      compute_mode: SERVERLESS_ONLY
+      serverless_environment_version: "4"
+      performance_target: STANDARD
+      job_pause_status: PAUSED
+      max_concurrent_runs: 1
+      spend_ceiling_usd: 0.0
+      catalog_name: workspace
+      schema_name: mirror_free_edition_synthetic
+      unity_catalog_managed_schemas: mirror_free_edition_synthetic
+      gateway_model_endpoint_name: local-unity-gateway-synthetic
+      external_mcp_connection_name: local-mcp-streamable-http-synthetic
+      lakebase_project_name: dbx-lakebase-mirror-free
+      lakebase_postgres_major_version: 17
+      security_profile: free_edition_synthetic
+
+  prod_enterprise:
+    mode: production
+    workspace:
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      edition: databricks_enterprise
+      compute_mode: SERVERLESS_ONLY
+      serverless_environment_version: "4"
+      performance_target: STANDARD
+      job_pause_status: PAUSED
+      max_concurrent_runs: 1
+      catalog_name: platform_mirror_prod
+      schema_name: unity_governance_prod
+      unity_catalog_managed_schemas: unity_governance_prod,gateway_inference_prod,lakebase_audit_prod
+      gateway_model_endpoint_name: unity-gateway-enterprise-router
+      external_mcp_connection_name: uc-external-mcp-streamable-http
+      lakebase_project_name: lakebase-managed-pg17-prod
+      lakebase_postgres_major_version: 17
+      security_profile: hipaa_baa_esc
