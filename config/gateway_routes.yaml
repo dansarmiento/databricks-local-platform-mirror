@@ -1,0 +1,115 @@
+schema_version: "1.0.0"
+ram_ceiling_gb: 44.0
+
+routes:
+  - route_alias: clinical-specialist
+    target_model_id: nativ-community/medgemma-2-26B-A4B-it-6bit
+    role_tier: CLINICAL_SPECIALIST
+    estimated_weights_gb: 21.7
+    qpm_limit: 20
+    tpm_limit: 40000
+    max_context_tokens: 8192
+    databricks_prod_equivalent: databricks-meta-llama-3-3-70b-instruct
+    license_class: HAI_DEF_TERMS
+    allow_standalone: true
+
+  - route_alias: sql-architect
+    target_model_id: mlx-community/Qwen3.5-27B-4bit
+    role_tier: SQL_ARCHITECT_JUDGE
+    estimated_weights_gb: 16.1
+    qpm_limit: 25
+    tpm_limit: 60000
+    max_context_tokens: 16384
+    databricks_prod_equivalent: databricks-meta-llama-3-3-70b-instruct
+    license_class: APACHE_2_0
+    allow_standalone: true
+
+  - route_alias: supervisor-rag
+    target_model_id: mlx-community/gemma-4-12B-it-qat-4bit
+    role_tier: SUPERVISOR_RAG
+    estimated_weights_gb: 11.0
+    qpm_limit: 40
+    tpm_limit: 80000
+    max_context_tokens: 16384
+    databricks_prod_equivalent: databricks-gemma-3-12b-it
+    license_class: GEMMA_TERMS
+    allow_standalone: true
+
+  - route_alias: clinical-verifier
+    target_model_id: nativ-community/medgemma-2-E4B-it-8bit
+    role_tier: CLINICAL_VERIFIER
+    estimated_weights_gb: 8.9
+    qpm_limit: 45
+    tpm_limit: 60000
+    max_context_tokens: 8192
+    databricks_prod_equivalent: databricks-meta-llama-3-1-8b-instruct
+    license_class: HAI_DEF_TERMS
+    allow_standalone: true
+
+  - route_alias: edge-router
+    target_model_id: mlx-community/Qwen3.5-9B-4bit
+    role_tier: EDGE_ROUTER
+    estimated_weights_gb: 6.0
+    qpm_limit: 60
+    tpm_limit: 120000
+    max_context_tokens: 16384
+    databricks_prod_equivalent: databricks-meta-llama-3-1-8b-instruct
+    license_class: APACHE_2_0
+    allow_standalone: true
+
+  - route_alias: fast-batch
+    target_model_id: mlx-community/gemma-4-E4B-it-qat-4bit
+    role_tier: FAST_BATCH
+    estimated_weights_gb: 6.8
+    qpm_limit: 90
+    tpm_limit: 180000
+    max_context_tokens: 16384
+    databricks_prod_equivalent: databricks-meta-llama-3-1-8b-instruct
+    license_class: GEMMA_TERMS
+    allow_standalone: true
+
+  - route_alias: qwen35-9b-mtp-sidecar
+    target_model_id: mlx-community/Qwen3.5-9B-MTP-4bit
+    role_tier: DRAFT_SIDECAR_INTERNAL
+    estimated_weights_gb: 0.16
+    qpm_limit: 60
+    tpm_limit: 120000
+    max_context_tokens: 16384
+    databricks_prod_equivalent: internal-speculative-draft
+    license_class: APACHE_2_0
+    allow_standalone: false
+
+memory_recipes:
+  - recipe_name: single-clinical-specialist
+    active_models:
+      - clinical-specialist
+    total_weights_gb: 21.7
+    kv_headroom_gb: 8.0
+    spark_stopped_verified: true
+    within_ceiling: true
+
+  - recipe_name: dual-gemma4-light
+    active_models:
+      - fast-batch
+      - supervisor-rag
+    total_weights_gb: 17.8
+    kv_headroom_gb: 8.0
+    spark_stopped_verified: false
+    within_ceiling: true
+
+  - recipe_name: dual-qwen35-sql-router
+    active_models:
+      - edge-router
+      - sql-architect
+    total_weights_gb: 22.1
+    kv_headroom_gb: 8.0
+    spark_stopped_verified: true
+    within_ceiling: true
+
+  - recipe_name: single-clinical-verifier
+    active_models:
+      - clinical-verifier
+    total_weights_gb: 8.9
+    kv_headroom_gb: 4.0
+    spark_stopped_verified: false
+    within_ceiling: true
