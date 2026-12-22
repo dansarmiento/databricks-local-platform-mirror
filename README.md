@@ -1,7 +1,7 @@
-# Databricks Local Platform Mirror (`v1.0.0`)
+# Databricks Local Platform Mirror (`v1.0.1`)
 
 [![CI](https://github.com/dansarmiento/databricks-local-platform-mirror/actions/workflows/ci.yml/badge.svg)](https://github.com/dansarmiento/databricks-local-platform-mirror/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0D9488.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](pyproject.toml)
 [![Cloud Spend](https://img.shields.io/badge/cloud_spend-%240.00-brightgreen.svg)](docs/architecture/FREE_EDITION_QUOTA_LEDGER.md)
 
@@ -183,4 +183,4 @@ Local OpenTelemetry OTLP/HTTP trace collector (`/v1/traces` only; gRPC `:4317` u
 - **[Local-to-Cloud Parity Matrix](docs/architecture/LOCAL_TO_CLOUD_PARITY.md)** — Component-by-component mapping across Local Mirror, `dev_free_edition`, and `prod_enterprise` (HIPAA BAA + ESC) for Unity Gateway, Lakebase PostgreSQL 17, MLflow 3, OTLP/HTTP tracing, Streamable HTTP MCP, Hybrid Search, and Serverless PySpark 3.5 + Delta ANSI SQL.
 - **[Free Edition Quota Ledger](docs/architecture/FREE_EDITION_QUOTA_LEDGER.md)** — Authoritative quota table mirroring `config/free_edition_quotas.yaml`, Projects 0–3 portfolio allocations, forbidden paid resource guards, and the `dev_free_edition` to `prod_enterprise` (HIPAA BAA + ESC) escalation checklist.
 - **[Security Policy](SECURITY.md)** — Loopback-only threat model, credential and secret hygiene guardrails, and vulnerability reporting guidance.
-- **[License](LICENSE)** — Released under the Apache License, Version 2.0.
+- **[License](LICENSE)** — Released under the MIT License.
